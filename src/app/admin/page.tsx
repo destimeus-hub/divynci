@@ -70,7 +70,19 @@ export default function AdminDashboardPage() {
   const [surveys, setSurveys] = useState<SurveyRecord[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
 
-  const loadData = () => {
+  const loadData = async () => {
+    try {
+      const res = await fetch("/api/submissions", { cache: "no-store" });
+      if (res.ok) {
+        const data = await res.json();
+        setPrebookings(Array.isArray(data.prebookings) ? data.prebookings : []);
+        setSurveys(Array.isArray(data.surveys) ? data.surveys : []);
+        return;
+      }
+    } catch {
+      // fallback to localStorage
+    }
+
     try {
       const pb = JSON.parse(localStorage.getItem("divynci_prebookings") || "[]");
       const sv = JSON.parse(localStorage.getItem("divynci_brand_survey_submissions") || "[]");

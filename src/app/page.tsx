@@ -210,6 +210,16 @@ export default function PreBookingPage() {
             };
 
             try {
+              await fetch("/api/submissions", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ type: "prebooking", record }),
+              });
+            } catch {
+              // ignore network errors
+            }
+
+            try {
               const existing = JSON.parse(
                 localStorage.getItem("divynci_prebookings") || "[]"
               );
@@ -260,7 +270,7 @@ export default function PreBookingPage() {
     );
   };
 
-  const handleSurveySubmit = (e: React.FormEvent) => {
+  const handleSurveySubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const payload = {
       id: "SURV-" + Date.now(),
@@ -271,6 +281,16 @@ export default function PreBookingPage() {
       momentumOther: momentumOther.trim() || null,
       optionalBrandOrWhatsapp: surveyContact.trim() || null,
     };
+
+    try {
+      await fetch("/api/submissions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ type: "survey", record: payload }),
+      });
+    } catch {
+      // ignore network errors
+    }
 
     try {
       const existing = JSON.parse(
