@@ -1,9 +1,22 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
-import { motion, AnimatePresence, useScroll, useSpring } from "framer-motion";
+import dynamic from "next/dynamic";
+import {
+  motion,
+  AnimatePresence,
+  useScroll,
+  useSpring,
+  useTransform,
+  useMotionValueEvent,
+} from "framer-motion";
 import { ArrowDown, ArrowRight, Check, ChevronRight } from "lucide-react";
+
+const HeroScene3D = dynamic(
+  () => import("@/components/HeroScene3D").then((m) => m.HeroScene3D),
+  { ssr: false }
+);
 
 const SCENES = [
   {
@@ -66,6 +79,7 @@ const EASE_CALM: [number, number, number, number] = [0.22, 1, 0.36, 1];
 export default function PreBookingPage() {
   const [activeScene, setActiveScene] = useState(0);
   const [tickerIndex, setTickerIndex] = useState(0);
+  const scrollProgressRef = useRef(0);
 
   const { scrollYProgress } = useScroll();
   const scaleX = useSpring(scrollYProgress, {
@@ -73,6 +87,13 @@ export default function PreBookingPage() {
     damping: 30,
     restDelta: 0.001,
   });
+
+  useMotionValueEvent(scrollYProgress, "change", (latest) => {
+    scrollProgressRef.current = latest;
+  });
+
+  const heroY = useTransform(scrollYProgress, [0, 0.25], [0, 48]);
+  const heroOpacity = useTransform(scrollYProgress, [0, 0.22], [1, 0.25]);
 
   // Pre-booking form state
   const [formOpen, setFormOpen] = useState(false);
@@ -224,12 +245,20 @@ export default function PreBookingPage() {
       </header>
 
       <main className="relative z-10">
-        {/* ── 2. HERO — ANIMATED OPENING + BLURRED "80+ BRANDS PRE-BOOKED" SIGNAL ── */}
+        {/* ── 2. HERO — ANIMATED OPENING + 3D INTERACTIVE DEPTH + BLURRED "80+ BRANDS PRE-BOOKED" SIGNAL ── */}
         <section
           id="the-premise"
-          className="pt-20 pb-24 sm:pt-32 sm:pb-28 px-6 sm:px-10 max-w-4xl mx-auto"
+          className="relative pt-20 pb-24 sm:pt-32 sm:pb-28 px-6 sm:px-10 overflow-hidden"
         >
-          <div className="space-y-8">
+          {/* Interactive 3D WebGL Scene (mouse-parallax + scroll-reactive) */}
+          <div className="absolute inset-0 pointer-events-none opacity-80">
+            <HeroScene3D scrollProgress={scrollProgressRef} />
+          </div>
+
+          <motion.div
+            style={{ y: heroY, opacity: heroOpacity }}
+            className="relative z-10 max-w-4xl mx-auto space-y-8"
+          >
             <motion.span
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
@@ -326,7 +355,7 @@ export default function PreBookingPage() {
                 </div>
               </div>
             </motion.div>
-          </div>
+          </motion.div>
         </section>
 
         {/* ── TWO SIDES OF HESITATION ── */}
