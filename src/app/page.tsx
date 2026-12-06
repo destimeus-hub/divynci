@@ -99,6 +99,9 @@ export default function PreBookingPage() {
   const [formOpen, setFormOpen] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [refCode, setRefCode] = useState("");
+  const [paymentLoading, setPaymentLoading] = useState(false);
+  const [paymentError, setPaymentError] = useState("");
+  const [paymentId, setPaymentId] = useState("");
   const [formData, setFormData] = useState({
     brandName: "",
     yourName: "",
@@ -123,30 +126,125 @@ export default function PreBookingPage() {
     return () => clearInterval(timer);
   }, []);
 
-  const handlePrebookSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const code = "DVN-" + Math.floor(1000 + Math.random() * 9000);
-    setRefCode(code);
+  const loadRazorpayScript = (): Promise<boolean> => {
+    return new Promise((resolve) => {
+      if (typeof window !== "undefined" && (window as unknown as Record<string, unknown>).Razorpay) {
+        resolve(true);
+        return;
+      }
+      const script = document.createElement("script");
+      script.src = "https://checkout.razorpay.com/v1/checkout.js";
+      script.onload = () => resolve(true);
+      script.onerror = () => resolve(false);
+      document.body.appendChild(script);
+    });
+  };
 
-    const record = {
-      refCode: code,
-      ...formData,
-      submittedAt: new Date().toISOString(),
-    };
+  const handlePrebookSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPaymentError("");
+    setPaymentLoading(true);
 
     try {
-      const existing = JSON.parse(
-        localStorage.getItem("divynci_prebookings") || "[]"
-      );
-      localStorage.setItem(
-        "divynci_prebookings",
-        JSON.stringify([record, ...existing])
-      );
-    } catch {
-      // ignore storage errors
-    }
+      const loaded = await loadRazorpayScript();
+      if (!loaded) {
+        setPaymentError("Unable to load Razorpay checkout. Please try again.");
+        setPaymentLoading(false);
+        return;
+      }
 
-    setSubmitted(true);
+      const orderRes = await fetch("/api/razorpay/order", { method: "POST" });
+      const orderData = await orderRes.json();
+
+      if (!orderRes.ok || !orderData.orderId) {
+        setPaymentError(orderData.error || "Could not initiate ₹199 payment.");
+        setPaymentLoading(false);
+        return;
+      }
+
+      const RazorpayConstructor = (window as unknown as Record<string, new (opts: Record<string, unknown>) => { open: () => void; on: (ev: string, cb: () => void) => void }>).Razorpay;
+
+      const rzp = new RazorpayConstructor({
+        key: orderData.keyId,
+        amount: orderData.amount,
+        currency: orderData.currency,
+        name: "DIVYNCI",
+        description: "Founding Brand Pre-Booking (₹199)",
+        order_id: orderData.orderId,
+        prefill: {
+          name: formData.yourName,
+          contact: formData.whatsapp,
+        },
+        theme: {
+          color: "#193A2A",
+        },
+        handler: async (response: {
+          razorpay_order_id: string;
+          razorpay_payment_id: string;
+          razorpay_signature: string;
+        }) => {
+          try {
+            const verifyRes = await fetch("/api/razorpay/verify", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(response),
+            });
+            const verifyData = await verifyRes.json();
+
+            if (!verifyRes.ok || !verifyData.verified) {
+              setPaymentError("Payment verification failed. Form not submitted.");
+              setPaymentLoading(false);
+              return;
+            }
+
+            const code = "DVN-" + Math.floor(1000 + Math.random() * 9000);
+            setRefCode(code);
+            setPaymentId(response.razorpay_payment_id);
+
+            const record = {
+              refCode: code,
+              razorpayPaymentId: response.razorpay_payment_id,
+              ...formData,
+              submittedAt: new Date().toISOString(),
+            };
+
+            try {
+              const existing = JSON.parse(
+                localStorage.getItem("divynci_prebookings") || "[]"
+              );
+              localStorage.setItem(
+                "divynci_prebookings",
+                JSON.stringify([record, ...existing])
+              );
+            } catch {
+              // ignore storage errors
+            }
+
+            setPaymentLoading(false);
+            setSubmitted(true);
+          } catch {
+            setPaymentError("Verification error. Form not submitted.");
+            setPaymentLoading(false);
+          }
+        },
+        modal: {
+          ondismiss: () => {
+            setPaymentError("Payment was cancelled. Please complete ₹199 payment to submit.");
+            setPaymentLoading(false);
+          },
+        },
+      });
+
+      rzp.on("payment.failed", () => {
+        setPaymentError("Payment failed. Please try again to submit your pre-booking.");
+        setPaymentLoading(false);
+      });
+
+      rzp.open();
+    } catch {
+      setPaymentError("Something went wrong starting payment.");
+      setPaymentLoading(false);
+    }
   };
 
   const toggleItem = (
@@ -706,14 +804,25 @@ export default function PreBookingPage() {
                     />
                   </div>
 
+                  {paymentError && (
+                    <p className="text-xs font-mono text-red-700 bg-red-50 border border-red-200 rounded-xl px-4 py-3">
+                      {paymentError}
+                    </p>
+                  )}
+
                   <div className="pt-2">
                     <motion.button
                       type="submit"
+                      disabled={paymentLoading}
                       whileHover={{ y: -1 }}
                       whileTap={{ scale: 0.98 }}
-                      className="w-full sm:w-auto px-8 py-3.5 rounded-full bg-[#193A2A] text-[#FAF8F2] font-mono text-[11px] tracking-[0.16em] uppercase hover:bg-[#122a1e] transition-all ring-1 ring-[#B8902A]/40 inline-flex items-center justify-center gap-2 cursor-pointer"
+                      className="w-full sm:w-auto px-8 py-3.5 rounded-full bg-[#193A2A] text-[#FAF8F2] font-mono text-[11px] tracking-[0.16em] uppercase hover:bg-[#122a1e] transition-all ring-1 ring-[#B8902A]/40 inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
                     >
-                      <span>Continue to ₹199 Pre-Booking</span>
+                      <span>
+                        {paymentLoading
+                          ? "Opening Razorpay..."
+                          : "Pay ₹199 & Complete Pre-Booking"}
+                      </span>
                       <ArrowRight className="w-3.5 h-3.5 text-[#B8902A]" />
                     </motion.button>
                   </div>
@@ -753,6 +862,12 @@ export default function PreBookingPage() {
                       <span className="text-[#193A2A]/50">CATEGORY:</span>{" "}
                       {formData.category} · {formData.monthlyOrders} orders/mo
                     </div>
+                    {paymentId && (
+                      <div>
+                        <span className="text-[#193A2A]/50">PAYMENT ID:</span>{" "}
+                        {paymentId} (₹199 Paid)
+                      </div>
+                    )}
                   </div>
 
                   <div className="space-y-3 pt-2">
