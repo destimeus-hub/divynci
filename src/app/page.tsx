@@ -11,7 +11,7 @@ import {
   useTransform,
   useMotionValueEvent,
 } from "framer-motion";
-import { ArrowDown, ArrowRight, Check, ChevronRight } from "lucide-react";
+import { ArrowDown, ArrowRight, Check, ChevronRight, X } from "lucide-react";
 
 const HeroScene3D = dynamic(
   () => import("@/components/HeroScene3D").then((m) => m.HeroScene3D),
@@ -118,6 +118,7 @@ export default function PreBookingPage() {
   const [momentumOther, setMomentumOther] = useState("");
   const [surveyContact, setSurveyContact] = useState("");
   const [surveySubmitted, setSurveySubmitted] = useState(false);
+  const [surveyModalOpen, setSurveyModalOpen] = useState(false);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -222,6 +223,8 @@ export default function PreBookingPage() {
 
             setPaymentLoading(false);
             setSubmitted(true);
+            setSurveyContact(`${formData.brandName} (${formData.whatsapp})`);
+            setSurveyModalOpen(true);
           } catch {
             setPaymentError("Verification error. Form not submitted.");
             setPaymentLoading(false);
@@ -1139,6 +1142,170 @@ export default function PreBookingPage() {
           </div>
         </motion.section>
       </main>
+
+      {/* ── POST-PREBOOKING SURVEY POP-UP MODAL ── */}
+      <AnimatePresence>
+        {surveyModalOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[70] bg-[#193A2A]/60 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
+          >
+            <motion.div
+              initial={{ opacity: 0, y: 20, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 12, scale: 0.98 }}
+              transition={{ duration: 0.35, ease: EASE_CALM }}
+              className="relative w-full max-w-2xl rounded-3xl bg-[#F5F1E8] border border-[#DDD7CA] p-6 sm:p-10 shadow-2xl my-8 max-h-[90vh] overflow-y-auto"
+            >
+              <button
+                type="button"
+                onClick={() => setSurveyModalOpen(false)}
+                className="absolute top-5 right-5 p-2 rounded-full border border-[#DDD7CA] text-[#193A2A]/70 hover:text-[#193A2A] hover:border-[#193A2A] transition-colors cursor-pointer"
+                aria-label="Close survey"
+              >
+                <X className="w-4 h-4" />
+              </button>
+
+              <div className="space-y-3 pr-10 mb-6">
+                <span className="text-[11px] font-mono tracking-[0.24em] text-[#B8902A] uppercase block">
+                  Last Step · Help Us Know You
+                </span>
+                <h3 className="text-2xl sm:text-3xl font-light text-[#193A2A] serif-font">
+                  Spot reserved ({refCode}). Tell us where you lose trust most.
+                </h3>
+                <p className="text-xs sm:text-sm text-[#193A2A]/75 font-sans">
+                  This takes 30 seconds and helps us configure your brand’s trust profile before onboarding.
+                </p>
+              </div>
+
+              {!surveySubmitted ? (
+                <form onSubmit={handleSurveySubmit} className="space-y-6">
+                  <div className="space-y-2.5">
+                    <label className="text-xs font-mono uppercase tracking-wider text-[#193A2A] font-medium block">
+                      1. Where do you lose buyers or trust most?
+                    </label>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {BUYER_TRUST_PAIN_OPTIONS.map((opt) => {
+                        const checked = buyerPain.includes(opt);
+                        return (
+                          <button
+                            key={opt}
+                            type="button"
+                            onClick={() => toggleItem(opt, buyerPain, setBuyerPain)}
+                            className={`text-left px-3.5 py-2.5 rounded-xl border text-xs font-sans transition-all flex items-start gap-2 cursor-pointer ${
+                              checked
+                                ? "bg-[#193A2A] text-[#FAF8F2] border-[#193A2A]"
+                                : "bg-[#FAF8F2] text-[#193A2A]/80 border-[#DDD7CA]"
+                            }`}
+                          >
+                            <span
+                              className={`mt-0.5 w-3.5 h-3.5 rounded flex-shrink-0 border flex items-center justify-center ${
+                                checked
+                                  ? "border-[#B8902A] bg-[#B8902A] text-[#193A2A]"
+                                  : "border-[#193A2A]/30"
+                              }`}
+                            >
+                              {checked && <Check className="w-2.5 h-2.5" />}
+                            </span>
+                            <span>{opt}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="space-y-2.5">
+                    <label className="text-xs font-mono uppercase tracking-wider text-[#193A2A] font-medium block">
+                      2. What happens around refunds &amp; disputes?
+                    </label>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {REFUND_DISPUTE_OPTIONS.map((opt) => {
+                        const checked = refundPain.includes(opt);
+                        return (
+                          <button
+                            key={opt}
+                            type="button"
+                            onClick={() => toggleItem(opt, refundPain, setRefundPain)}
+                            className={`text-left px-3.5 py-2.5 rounded-xl border text-xs font-sans transition-all flex items-start gap-2 cursor-pointer ${
+                              checked
+                                ? "bg-[#193A2A] text-[#FAF8F2] border-[#193A2A]"
+                                : "bg-[#FAF8F2] text-[#193A2A]/80 border-[#DDD7CA]"
+                            }`}
+                          >
+                            <span
+                              className={`mt-0.5 w-3.5 h-3.5 rounded flex-shrink-0 border flex items-center justify-center ${
+                                checked
+                                  ? "border-[#B8902A] bg-[#B8902A] text-[#193A2A]"
+                                  : "border-[#193A2A]/30"
+                              }`}
+                            >
+                              {checked && <Check className="w-2.5 h-2.5" />}
+                            </span>
+                            <span>{opt}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="space-y-2.5">
+                    <label className="text-xs font-mono uppercase tracking-wider text-[#193A2A] font-medium block">
+                      3. Where else do you lose momentum?
+                    </label>
+                    <input
+                      type="text"
+                      value={momentumOther}
+                      onChange={(e) => setMomentumOther(e.target.value)}
+                      placeholder="Optional note (e.g. packaging, repeat reminders, COD verification...)"
+                      className="w-full px-4 py-2.5 rounded-xl bg-[#FAF8F2] border border-[#DDD7CA] text-sm text-[#193A2A] focus:outline-none focus:border-[#193A2A]"
+                    />
+                  </div>
+
+                  <div className="pt-2 flex flex-wrap items-center justify-between gap-4">
+                    <button
+                      type="submit"
+                      className="px-7 py-3 rounded-full bg-[#193A2A] text-[#FAF8F2] font-mono text-[11px] tracking-[0.16em] uppercase hover:bg-[#122a1e] transition-all ring-1 ring-[#B8902A]/40 inline-flex items-center gap-2 cursor-pointer"
+                    >
+                      <span>Save &amp; Finish</span>
+                      <ArrowRight className="w-3.5 h-3.5 text-[#B8902A]" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSurveyModalOpen(false)}
+                      className="text-xs font-mono text-[#193A2A]/60 hover:text-[#193A2A] underline underline-offset-4 cursor-pointer"
+                    >
+                      Skip for now
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <div className="p-6 rounded-2xl bg-[#FAF8F2] border border-[#DDD7CA] space-y-4">
+                  <div className="flex items-center gap-3">
+                    <div className="w-7 h-7 rounded-full bg-[#193A2A] text-[#FAF8F2] flex items-center justify-center">
+                      <Check className="w-3.5 h-3.5 text-[#B8902A]" />
+                    </div>
+                    <h4 className="text-lg font-light serif-font text-[#193A2A]">
+                      All set — thank you!
+                    </h4>
+                  </div>
+                  <p className="text-xs sm:text-sm text-[#193A2A]/75 font-sans">
+                    Your pre-booking and brand reality notes are saved. We’ll reach out on WhatsApp soon.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setSurveyModalOpen(false)}
+                    className="px-6 py-2.5 rounded-full bg-[#193A2A] text-[#FAF8F2] font-mono text-[11px] uppercase tracking-wider cursor-pointer"
+                  >
+                    Done
+                  </button>
+                </div>
+              )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* ── CLEAN FOOTER ── */}
       <footer className="bg-[#FAF8F2] border-t border-[#DDD7CA] py-14 px-6 sm:px-10 text-xs font-mono text-[#193A2A]/70 relative z-10">
