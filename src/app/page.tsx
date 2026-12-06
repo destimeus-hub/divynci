@@ -540,7 +540,7 @@ export default function PreBookingPage() {
           <div className="max-w-3xl mx-auto space-y-10">
             <div className="space-y-4">
               <span className="text-[11px] font-mono tracking-[0.24em] text-[#B8902A] uppercase block">
-                Founding Invitation
+                Step 01 · Founding Invitation
               </span>
               <h2 className="text-3xl sm:text-5xl font-light text-[#193A2A] serif-font leading-tight">
                 We are verifying our first brands by hand.
@@ -743,7 +743,14 @@ export default function PreBookingPage() {
                       finalised—we will share your payment link directly on
                       WhatsApp once collection opens.
                     </p>
-                    <div className="pt-2 flex flex-wrap gap-4 items-center">
+                    <div className="pt-2 flex flex-wrap gap-6 items-center">
+                      <a
+                        href="#brand-survey"
+                        className="px-6 py-2.5 rounded-full bg-[#193A2A] text-[#FAF8F2] font-mono text-[11px] tracking-[0.14em] uppercase hover:bg-[#122a1e] transition-all inline-flex items-center gap-2"
+                      >
+                        <span>Continue to Step 02: Brand Survey</span>
+                        <ArrowRight className="w-3.5 h-3.5 text-[#B8902A]" />
+                      </a>
                       <button
                         type="button"
                         onClick={() => {
@@ -774,7 +781,7 @@ export default function PreBookingPage() {
           <div className="max-w-3xl mx-auto space-y-10">
             <div className="space-y-3">
               <span className="text-[11px] font-mono tracking-[0.24em] text-[#B8902A] uppercase block">
-                Brand Reality Survey
+                Step 02 · Brand Reality Survey
               </span>
               <h2 className="text-3xl sm:text-4xl font-light text-[#193A2A] serif-font">
                 Where does your brand lose trust or momentum?
