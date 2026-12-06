@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, useScroll, useSpring } from "framer-motion";
 import { ArrowDown, ArrowRight, Check, ChevronRight } from "lucide-react";
 
 const SCENES = [
@@ -30,10 +30,14 @@ const CATEGORIES = ["Perfume", "Beauty", "Fashion", "Gifts", "Snacks", "Other"];
 const ORDER_VOLUMES = ["Under 50", "50–200", "200–500", "500+"];
 
 const RECENT_PREBOOKINGS = [
-  "Perfume studio in Kanpur",
-  "Fashion label in Mumbai",
-  "Skincare maker in Delhi",
-  "Gifts brand in Bengaluru",
+  "Kaveri Botanics · Jaipur",
+  "Noorani Scents · Lucknow",
+  "Mitti & Loom · Ahmedabad",
+  "Zariwala Atelier · Mumbai",
+  "Aarav Skin · Bengaluru",
+  "Saffron & Salt · Delhi",
+  "Dastoor Craft · Pune",
+  "Vastra & Co. · Surat",
 ];
 
 const BUYER_TRUST_PAIN_OPTIONS = [
@@ -62,6 +66,13 @@ const EASE_CALM: [number, number, number, number] = [0.22, 1, 0.36, 1];
 export default function PreBookingPage() {
   const [activeScene, setActiveScene] = useState(0);
   const [tickerIndex, setTickerIndex] = useState(0);
+
+  const { scrollYProgress } = useScroll();
+  const scaleX = useSpring(scrollYProgress, {
+    stiffness: 180,
+    damping: 30,
+    restDelta: 0.001,
+  });
 
   // Pre-booking form state
   const [formOpen, setFormOpen] = useState(false);
@@ -137,6 +148,11 @@ export default function PreBookingPage() {
 
   return (
     <div className="min-h-screen bg-[#F5F1E8] text-[#193A2A] selection:bg-[#193A2A] selection:text-[#FAF8F2] relative overflow-x-hidden">
+      {/* Top Scroll Progress Hairline */}
+      <motion.div
+        style={{ scaleX }}
+        className="fixed top-0 left-0 right-0 h-[2px] bg-[#B8902A] origin-left z-[60]"
+      />
       {/* Subtle ambient drifting background glow */}
       <motion.div
         aria-hidden
@@ -293,15 +309,16 @@ export default function PreBookingPage() {
                   </span>
                 </div>
 
-                <div className="relative overflow-hidden h-5 sm:w-64 flex items-center">
+                <div className="relative overflow-hidden h-5 sm:w-64 flex items-center justify-start sm:justify-end">
                   <AnimatePresence mode="wait">
                     <motion.span
                       key={tickerIndex}
-                      initial={{ opacity: 0, y: 6 }}
-                      animate={{ opacity: 0.55, y: 0 }}
-                      exit={{ opacity: 0, y: -6 }}
-                      transition={{ duration: 0.5, ease: "easeOut" }}
-                      className="text-xs font-mono text-[#193A2A] blur-[1.5px] select-none truncate"
+                      initial={{ opacity: 0, y: 8 }}
+                      animate={{ opacity: 0.45, y: 0 }}
+                      exit={{ opacity: 0, y: -8 }}
+                      transition={{ duration: 0.55, ease: "easeOut" }}
+                      className="text-xs font-mono text-[#193A2A] blur-[5px] select-none pointer-events-none truncate"
+                      aria-hidden="true"
                     >
                       {RECENT_PREBOOKINGS[tickerIndex]}
                     </motion.span>
@@ -322,7 +339,13 @@ export default function PreBookingPage() {
         >
           <div className="max-w-5xl mx-auto space-y-16">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-12 md:gap-0">
-              <div className="md:pr-12 space-y-4">
+              <motion.div
+                initial={{ opacity: 0, x: -16 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={{ once: true, amount: "some" }}
+                transition={{ duration: 0.8, ease: EASE_CALM }}
+                className="md:pr-12 space-y-4"
+              >
                 <span className="text-[11px] font-mono tracking-[0.2em] text-[#B8902A] uppercase block">
                   Across the Screen (The Shopper)
                 </span>
@@ -332,9 +355,15 @@ export default function PreBookingPage() {
                   because if something goes wrong, you aren’t sure you’re
                   protected.”
                 </p>
-              </div>
+              </motion.div>
 
-              <div className="md:pl-12 md:border-l border-[#DDD7CA] space-y-4">
+              <motion.div
+                initial={{ opacity: 0, x: 16 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={{ once: true, amount: "some" }}
+                transition={{ duration: 0.8, delay: 0.12, ease: EASE_CALM }}
+                className="md:pl-12 md:border-l border-[#DDD7CA] space-y-4"
+              >
                 <span className="text-[11px] font-mono tracking-[0.2em] text-[#B8902A] uppercase block">
                   Behind the Brand (The Maker)
                 </span>
@@ -344,7 +373,7 @@ export default function PreBookingPage() {
                   shipping losses when Cash on Delivery orders are refused at
                   the door.”
                 </p>
-              </div>
+              </motion.div>
             </div>
 
             <div className="pt-8 border-t border-[#DDD7CA]/70 max-w-2xl">
