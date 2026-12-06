@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { ArrowDown, ArrowRight, Check, ChevronRight } from "lucide-react";
@@ -29,12 +29,44 @@ const SCENES = [
 const CATEGORIES = ["Perfume", "Beauty", "Fashion", "Gifts", "Snacks", "Other"];
 const ORDER_VOLUMES = ["Under 50", "50–200", "200–500", "500+"];
 
+const RECENT_PREBOOKINGS = [
+  "Perfume studio in Kanpur",
+  "Fashion label in Mumbai",
+  "Skincare maker in Delhi",
+  "Gifts brand in Bengaluru",
+];
+
+const BUYER_TRUST_PAIN_OPTIONS = [
+  "First-time shoppers hesitate to prepay",
+  "Customers never come back after first order",
+  "COD parcels refused at the door",
+  "Drop-off on checkout or payment link",
+  "Marketplace fees eating margin",
+];
+
+const REFUND_DISPUTE_OPTIONS = [
+  "Hard to prove who is at fault",
+  "Refunds hurt cash flow or feel messy",
+  "Customers claim damage/non-delivery",
+  "Chargebacks or payment disputes",
+];
+
+const MOMENTUM_OPTIONS = [
+  "Slow courier issues",
+  "DM/WhatsApp order drop-off",
+  "Other",
+];
+
+const EASE_CALM: [number, number, number, number] = [0.22, 1, 0.36, 1];
+
 export default function PreBookingPage() {
   const [activeScene, setActiveScene] = useState(0);
+  const [tickerIndex, setTickerIndex] = useState(0);
+
+  // Pre-booking form state
   const [formOpen, setFormOpen] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [refCode, setRefCode] = useState("");
-
   const [formData, setFormData] = useState({
     brandName: "",
     yourName: "",
@@ -44,19 +76,90 @@ export default function PreBookingPage() {
     whatsapp: "",
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
+  // Brand Reality Survey state
+  const [buyerPain, setBuyerPain] = useState<string[]>([]);
+  const [refundPain, setRefundPain] = useState<string[]>([]);
+  const [momentumLoss, setMomentumLoss] = useState<string[]>([]);
+  const [momentumOther, setMomentumOther] = useState("");
+  const [surveyContact, setSurveyContact] = useState("");
+  const [surveySubmitted, setSurveySubmitted] = useState(false);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setTickerIndex((prev) => (prev + 1) % RECENT_PREBOOKINGS.length);
+    }, 3600);
+    return () => clearInterval(timer);
+  }, []);
+
+  const handlePrebookSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const code = "DVN-" + Math.floor(1000 + Math.random() * 9000);
     setRefCode(code);
     setSubmitted(true);
   };
 
+  const toggleItem = (
+    item: string,
+    list: string[],
+    setList: React.Dispatch<React.SetStateAction<string[]>>
+  ) => {
+    setList(
+      list.includes(item) ? list.filter((i) => i !== item) : [...list, item]
+    );
+  };
+
+  const handleSurveySubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const payload = {
+      id: "SURV-" + Date.now(),
+      submittedAt: new Date().toISOString(),
+      buyerTrustPain: buyerPain,
+      refundDisputePain: refundPain,
+      momentumLoss,
+      momentumOther: momentumOther.trim() || null,
+      optionalBrandOrWhatsapp: surveyContact.trim() || null,
+    };
+
+    try {
+      const existing = JSON.parse(
+        localStorage.getItem("divynci_brand_survey_submissions") || "[]"
+      );
+      localStorage.setItem(
+        "divynci_brand_survey_submissions",
+        JSON.stringify([...existing, payload])
+      );
+    } catch {
+      // ignore storage errors
+    }
+
+    setSurveySubmitted(true);
+  };
+
   return (
-    <div className="min-h-screen bg-[#F5F1E8] text-[#193A2A] selection:bg-[#193A2A] selection:text-[#FAF8F2]">
-      {/* ── MINIMALIST HEADER ── */}
+    <div className="min-h-screen bg-[#F5F1E8] text-[#193A2A] selection:bg-[#193A2A] selection:text-[#FAF8F2] relative overflow-x-hidden">
+      {/* Subtle ambient drifting background glow */}
+      <motion.div
+        aria-hidden
+        animate={{
+          x: [0, 24, -12, 0],
+          y: [0, -18, 14, 0],
+        }}
+        transition={{ duration: 22, repeat: Infinity, ease: "easeInOut" }}
+        className="pointer-events-none fixed -top-40 -right-40 w-[520px] h-[520px] rounded-full bg-[#B8902A]/[0.05] blur-3xl z-0"
+      />
+      <motion.div
+        aria-hidden
+        animate={{
+          x: [0, -20, 16, 0],
+          y: [0, 20, -14, 0],
+        }}
+        transition={{ duration: 26, repeat: Infinity, ease: "easeInOut" }}
+        className="pointer-events-none fixed top-1/2 -left-48 w-[480px] h-[480px] rounded-full bg-[#193A2A]/[0.04] blur-3xl z-0"
+      />
+
+      {/* ── 1. MINIMALIST HEADER ── */}
       <header className="sticky top-0 z-50 bg-[#F5F1E8]/90 backdrop-blur-md border-b border-[#DDD7CA]/80">
         <div className="max-w-5xl mx-auto px-6 sm:px-10 h-16 flex items-center justify-between">
-          {/* Left: Existing DIVYNCI wordmark */}
           <Link href="/" className="flex items-center gap-3 group">
             <div className="w-7 h-7 rounded-full bg-[#193A2A] text-[#FAF8F2] flex items-center justify-center font-serif font-bold text-xs tracking-wider ring-1 ring-[#B8902A]/30 group-hover:ring-[#B8902A]/70 transition-all">
               D
@@ -66,14 +169,7 @@ export default function PreBookingPage() {
             </span>
           </Link>
 
-          {/* Right: Quiet anchor links + Audit + Founding Access */}
-          <nav className="flex items-center gap-5 sm:gap-7 text-[11px] font-mono tracking-[0.14em] text-[#193A2A]/80">
-            <a
-              href="#the-premise"
-              className="hidden md:inline-block hover:text-[#193A2A] transition-colors uppercase"
-            >
-              The Premise
-            </a>
+          <nav className="flex items-center gap-4 sm:gap-6 text-[11px] font-mono tracking-[0.14em] text-[#193A2A]/80">
             <a
               href="#the-story"
               className="hidden md:inline-block hover:text-[#193A2A] transition-colors uppercase"
@@ -82,9 +178,15 @@ export default function PreBookingPage() {
             </a>
             <a
               href="#pre-book"
-              className="hidden sm:inline-block hover:text-[#193A2A] transition-colors uppercase"
+              className="hidden md:inline-block hover:text-[#193A2A] transition-colors uppercase"
             >
               Pre-Book
+            </a>
+            <a
+              href="#brand-survey"
+              className="hidden sm:inline-block hover:text-[#193A2A] transition-colors uppercase"
+            >
+              Brand Survey
             </a>
             <Link
               href="/audit"
@@ -92,74 +194,134 @@ export default function PreBookingPage() {
             >
               Audit
             </Link>
-            <a
+            <motion.a
               href="#pre-book"
               onClick={() => setFormOpen(true)}
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.98 }}
               className="px-4 py-1.5 rounded-full border border-[#193A2A]/40 hover:border-[#193A2A] text-[#193A2A] transition-all uppercase text-[10px] tracking-[0.16em]"
             >
-              Founding Access
-            </a>
+              Pre-Book — ₹199
+            </motion.a>
           </nav>
         </div>
       </header>
 
-      <main>
-        {/* ── 1. HERO — THE PREMISE ── */}
+      <main className="relative z-10">
+        {/* ── 2. HERO — ANIMATED OPENING + BLURRED "80+ BRANDS PRE-BOOKED" SIGNAL ── */}
         <section
           id="the-premise"
-          className="pt-24 pb-24 sm:pt-36 sm:pb-32 px-6 sm:px-10 max-w-4xl mx-auto"
+          className="pt-20 pb-24 sm:pt-32 sm:pb-28 px-6 sm:px-10 max-w-4xl mx-auto"
         >
-          <motion.div
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
-            className="space-y-8"
-          >
-            <span className="text-[11px] font-mono tracking-[0.24em] text-[#B8902A] uppercase block">
+          <div className="space-y-8">
+            <motion.span
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.7, ease: EASE_CALM }}
+              className="text-[11px] font-mono tracking-[0.24em] text-[#B8902A] uppercase block"
+            >
               The Premise
-            </span>
+            </motion.span>
 
-            <h1 className="text-[clamp(2.2rem,4.8vw,4.1rem)] font-light text-[#193A2A] tracking-[-0.015em] leading-[1.12] serif-font">
+            <motion.h1
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.85, delay: 0.08, ease: EASE_CALM }}
+              className="text-[clamp(2.2rem,4.8vw,4.1rem)] font-light text-[#193A2A] tracking-[-0.015em] leading-[1.12] serif-font"
+            >
               Strangers don’t doubt your product.{" "}
               <span className="italic font-normal">
                 They doubt what happens if something goes wrong.
               </span>
-            </h1>
+            </motion.h1>
 
-            <p className="text-base sm:text-lg text-[#193A2A]/75 font-sans leading-relaxed max-w-2xl">
-              Honest independent brands lose buyers every day simply because
-              first-time shoppers don’t know them yet. DIVYNCI is building a
-              trust badge backed by real money—so strangers can buy from small
-              brands with confidence while brands keep their own identity and
-              customers.
-            </p>
+            <motion.p
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.85, delay: 0.16, ease: EASE_CALM }}
+              className="text-base sm:text-lg text-[#193A2A]/75 font-sans leading-relaxed max-w-2xl"
+            >
+              Honest small brands lose sales every day because first-time
+              shoppers don’t know them yet. DIVYNCI is building a trust badge
+              backed by real money so strangers buy with confidence while brands
+              keep their own identity and customers.
+            </motion.p>
 
-            <div className="pt-4 flex flex-col sm:flex-row sm:items-center gap-6">
-              <a
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.85, delay: 0.24, ease: EASE_CALM }}
+              className="pt-2 flex flex-col sm:flex-row sm:items-center gap-5"
+            >
+              <motion.a
                 href="#the-story"
+                whileHover={{ y: -1 }}
+                whileTap={{ scale: 0.98 }}
                 className="inline-flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-full bg-[#193A2A] text-[#FAF8F2] font-mono text-[11px] tracking-[0.16em] uppercase hover:bg-[#122a1e] transition-all ring-1 ring-[#B8902A]/30 w-fit"
               >
                 <span>Read the Story</span>
                 <ArrowDown className="w-3.5 h-3.5 text-[#B8902A]" />
-              </a>
+              </motion.a>
 
-              <a
+              <motion.a
                 href="#pre-book"
                 onClick={() => setFormOpen(true)}
-                className="inline-flex items-center gap-2 text-xs font-mono tracking-[0.12em] text-[#193A2A]/80 hover:text-[#193A2A] underline underline-offset-4 decoration-[#B8902A]/60 transition-colors w-fit"
+                whileHover={{ x: 2 }}
+                whileTap={{ scale: 0.98 }}
+                className="inline-flex items-center gap-2 text-xs font-mono tracking-[0.12em] text-[#193A2A]/85 hover:text-[#193A2A] underline underline-offset-4 decoration-[#B8902A]/60 transition-colors w-fit"
               >
-                <span>Apply for Pre-Booking (₹199)</span>
+                <span>Reserve Spot — ₹199</span>
                 <ArrowRight className="w-3.5 h-3.5" />
-              </a>
-            </div>
-          </motion.div>
+              </motion.a>
+            </motion.div>
+
+            {/* Blurred Pre-Booking Strip / Live Pulse */}
+            <motion.div
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.9, delay: 0.34, ease: EASE_CALM }}
+              className="pt-6 max-w-2xl"
+            >
+              <div className="rounded-2xl bg-[#FAF8F2]/75 backdrop-blur-md border border-[#DDD7CA] px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+                <div className="flex items-center gap-3">
+                  <span className="relative flex h-2 w-2">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#B8902A] opacity-60" />
+                    <span className="relative inline-flex rounded-full h-2 w-2 bg-[#B8902A]" />
+                  </span>
+                  <span className="text-xs font-mono tracking-[0.12em] uppercase text-[#193A2A] font-medium">
+                    80+ brands already pre-booked
+                  </span>
+                </div>
+
+                <div className="relative overflow-hidden h-5 sm:w-64 flex items-center">
+                  <AnimatePresence mode="wait">
+                    <motion.span
+                      key={tickerIndex}
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 0.55, y: 0 }}
+                      exit={{ opacity: 0, y: -6 }}
+                      transition={{ duration: 0.5, ease: "easeOut" }}
+                      className="text-xs font-mono text-[#193A2A] blur-[1.5px] select-none truncate"
+                    >
+                      {RECENT_PREBOOKINGS[tickerIndex]}
+                    </motion.span>
+                  </AnimatePresence>
+                </div>
+              </div>
+            </motion.div>
+          </div>
         </section>
 
-        {/* ── 2. THE TWO SIDES OF HESITATION ── */}
-        <section className="py-20 sm:py-28 px-6 sm:px-10 border-t border-[#DDD7CA]">
+        {/* ── TWO SIDES OF HESITATION ── */}
+        <motion.section
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: "some" }}
+          transition={{ duration: 0.8, ease: EASE_CALM }}
+          className="py-20 sm:py-28 px-6 sm:px-10 border-t border-[#DDD7CA]"
+        >
           <div className="max-w-5xl mx-auto space-y-16">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-12 md:gap-0">
-              {/* Left Column */}
               <div className="md:pr-12 space-y-4">
                 <span className="text-[11px] font-mono tracking-[0.2em] text-[#B8902A] uppercase block">
                   Across the Screen (The Shopper)
@@ -172,7 +334,6 @@ export default function PreBookingPage() {
                 </p>
               </div>
 
-              {/* Right Column separated by thin divider */}
               <div className="md:pl-12 md:border-l border-[#DDD7CA] space-y-4">
                 <span className="text-[11px] font-mono tracking-[0.2em] text-[#B8902A] uppercase block">
                   Behind the Brand (The Maker)
@@ -186,7 +347,6 @@ export default function PreBookingPage() {
               </div>
             </div>
 
-            {/* Bridge Line */}
             <div className="pt-8 border-t border-[#DDD7CA]/70 max-w-2xl">
               <p className="text-sm sm:text-base font-sans text-[#193A2A]/80 leading-relaxed">
                 Trust shouldn’t require renting your customers from a
@@ -195,11 +355,15 @@ export default function PreBookingPage() {
               </p>
             </div>
           </div>
-        </section>
+        </motion.section>
 
-        {/* ── 3. THE STORY OF SARA & NOOR ── */}
-        <section
+        {/* ── 3. THE STORY OF SARA & NOOR (ANIMATED SCENE SWITCHER) ── */}
+        <motion.section
           id="the-story"
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: "some" }}
+          transition={{ duration: 0.8, ease: EASE_CALM }}
           className="py-24 sm:py-32 px-6 sm:px-10 bg-[#FAF8F2] border-t border-[#DDD7CA]"
         >
           <div className="max-w-4xl mx-auto space-y-16">
@@ -212,15 +376,15 @@ export default function PreBookingPage() {
               </h2>
             </div>
 
-            {/* Sequential Narrative Switcher */}
             <div className="space-y-8">
               <div className="flex flex-wrap gap-2 sm:gap-3 border-b border-[#DDD7CA] pb-4">
                 {SCENES.map((scene, idx) => {
                   const isActive = idx === activeScene;
                   return (
-                    <button
+                    <motion.button
                       key={scene.id}
                       type="button"
+                      whileTap={{ scale: 0.98 }}
                       onClick={() => setActiveScene(idx)}
                       className={`px-4 py-2 rounded-full text-[11px] font-mono tracking-[0.12em] uppercase transition-all cursor-pointer ${
                         isActive
@@ -229,7 +393,7 @@ export default function PreBookingPage() {
                       }`}
                     >
                       {scene.label}
-                    </button>
+                    </motion.button>
                   );
                 })}
               </div>
@@ -238,10 +402,10 @@ export default function PreBookingPage() {
                 <AnimatePresence mode="wait">
                   <motion.div
                     key={SCENES[activeScene].id}
-                    initial={{ opacity: 0, y: 8 }}
+                    initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -8 }}
-                    transition={{ duration: 0.35, ease: "easeOut" }}
+                    exit={{ opacity: 0, y: -10 }}
+                    transition={{ duration: 0.4, ease: EASE_CALM }}
                     className="space-y-4"
                   >
                     <span className="text-xs font-mono text-[#B8902A] tracking-widest uppercase block">
@@ -257,7 +421,9 @@ export default function PreBookingPage() {
                   <button
                     type="button"
                     onClick={() =>
-                      setActiveScene((prev) => (prev > 0 ? prev - 1 : SCENES.length - 1))
+                      setActiveScene((prev) =>
+                        prev > 0 ? prev - 1 : SCENES.length - 1
+                      )
                     }
                     className="text-[#193A2A]/60 hover:text-[#193A2A] transition-colors uppercase tracking-wider cursor-pointer"
                   >
@@ -266,7 +432,9 @@ export default function PreBookingPage() {
                   <button
                     type="button"
                     onClick={() =>
-                      setActiveScene((prev) => (prev < SCENES.length - 1 ? prev + 1 : 0))
+                      setActiveScene((prev) =>
+                        prev < SCENES.length - 1 ? prev + 1 : 0
+                      )
                     }
                     className="text-[#193A2A] hover:text-[#B8902A] transition-colors uppercase tracking-wider flex items-center gap-1 cursor-pointer"
                   >
@@ -277,7 +445,6 @@ export default function PreBookingPage() {
               </div>
             </div>
 
-            {/* Three Simple Boundary Lines */}
             <div className="pt-10 border-t border-[#DDD7CA] space-y-3 text-sm text-[#193A2A]/80 font-sans">
               <p>
                 <strong className="font-medium text-[#193A2A]">
@@ -301,11 +468,15 @@ export default function PreBookingPage() {
               </p>
             </div>
           </div>
-        </section>
+        </motion.section>
 
-        {/* ── 4. THE FOUNDING INVITATION & ₹199 PRE-BOOKING FORM ── */}
-        <section
+        {/* ── 4. FOUNDING BRAND PRE-BOOKING (₹199) ── */}
+        <motion.section
           id="pre-book"
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: "some" }}
+          transition={{ duration: 0.8, ease: EASE_CALM }}
           className="py-24 sm:py-32 px-6 sm:px-10 border-t border-[#DDD7CA]"
         >
           <div className="max-w-3xl mx-auto space-y-10">
@@ -327,13 +498,15 @@ export default function PreBookingPage() {
 
             {!formOpen && !submitted && (
               <div>
-                <button
+                <motion.button
                   type="button"
+                  whileHover={{ y: -1 }}
+                  whileTap={{ scale: 0.98 }}
                   onClick={() => setFormOpen(true)}
                   className="px-7 py-3.5 rounded-full bg-[#193A2A] text-[#FAF8F2] font-mono text-[11px] tracking-[0.16em] uppercase hover:bg-[#122a1e] transition-all ring-1 ring-[#B8902A]/40 cursor-pointer"
                 >
                   Reserve Founding Spot — ₹199
-                </button>
+                </motion.button>
               </div>
             )}
 
@@ -343,8 +516,8 @@ export default function PreBookingPage() {
                   initial={{ opacity: 0, y: 12 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -12 }}
-                  transition={{ duration: 0.4 }}
-                  onSubmit={handleSubmit}
+                  transition={{ duration: 0.4, ease: EASE_CALM }}
+                  onSubmit={handlePrebookSubmit}
                   className="p-8 sm:p-10 rounded-3xl bg-[#FAF8F2] border border-[#DDD7CA] space-y-6"
                 >
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
@@ -383,7 +556,7 @@ export default function PreBookingPage() {
 
                   <div className="space-y-2">
                     <label className="text-[11px] font-mono uppercase tracking-wider text-[#193A2A]/80 block">
-                      Instagram Handle or Website Link *
+                      Instagram Handle or Website *
                     </label>
                     <input
                       type="text"
@@ -457,13 +630,15 @@ export default function PreBookingPage() {
                   </div>
 
                   <div className="pt-2">
-                    <button
+                    <motion.button
                       type="submit"
+                      whileHover={{ y: -1 }}
+                      whileTap={{ scale: 0.98 }}
                       className="w-full sm:w-auto px-8 py-3.5 rounded-full bg-[#193A2A] text-[#FAF8F2] font-mono text-[11px] tracking-[0.16em] uppercase hover:bg-[#122a1e] transition-all ring-1 ring-[#B8902A]/40 inline-flex items-center justify-center gap-2 cursor-pointer"
                     >
                       <span>Continue to ₹199 Pre-Booking</span>
                       <ArrowRight className="w-3.5 h-3.5 text-[#B8902A]" />
-                    </button>
+                    </motion.button>
                   </div>
                 </motion.form>
               )}
@@ -527,10 +702,214 @@ export default function PreBookingPage() {
               )}
             </AnimatePresence>
           </div>
-        </section>
+        </motion.section>
 
-        {/* ── 5. TWO-QUESTION FAQ ── */}
-        <section className="py-20 sm:py-24 px-6 sm:px-10 bg-[#FAF8F2] border-t border-[#DDD7CA]">
+        {/* ── 5. BRAND PAIN & REFUND/RETENTION SURVEY ── */}
+        <motion.section
+          id="brand-survey"
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: "some" }}
+          transition={{ duration: 0.8, ease: EASE_CALM }}
+          className="py-24 sm:py-32 px-6 sm:px-10 bg-[#FAF8F2] border-t border-[#DDD7CA]"
+        >
+          <div className="max-w-3xl mx-auto space-y-10">
+            <div className="space-y-3">
+              <span className="text-[11px] font-mono tracking-[0.24em] text-[#B8902A] uppercase block">
+                Brand Reality Survey
+              </span>
+              <h2 className="text-3xl sm:text-4xl font-light text-[#193A2A] serif-font">
+                Where does your brand lose trust or momentum?
+              </h2>
+              <p className="text-sm sm:text-base text-[#193A2A]/75 font-sans leading-relaxed">
+                Whether you pre-book today or not, sharing what actually happens
+                in your store helps us build DIVYNCI around real founder
+                friction.
+              </p>
+            </div>
+
+            {!surveySubmitted ? (
+              <form
+                onSubmit={handleSurveySubmit}
+                className="p-8 sm:p-10 rounded-3xl bg-[#F5F1E8] border border-[#DDD7CA] space-y-8"
+              >
+                {/* Q1 */}
+                <div className="space-y-3">
+                  <label className="text-xs font-mono uppercase tracking-wider text-[#193A2A] font-medium block">
+                    1. Where do you lose buyers or trust most?
+                  </label>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {BUYER_TRUST_PAIN_OPTIONS.map((opt) => {
+                      const checked = buyerPain.includes(opt);
+                      return (
+                        <motion.button
+                          key={opt}
+                          type="button"
+                          whileTap={{ scale: 0.99 }}
+                          onClick={() =>
+                            toggleItem(opt, buyerPain, setBuyerPain)
+                          }
+                          className={`text-left px-4 py-3 rounded-xl border text-xs font-sans transition-all flex items-start gap-2.5 cursor-pointer ${
+                            checked
+                              ? "bg-[#193A2A] text-[#FAF8F2] border-[#193A2A]"
+                              : "bg-[#FAF8F2] text-[#193A2A]/80 border-[#DDD7CA] hover:border-[#193A2A]/40"
+                          }`}
+                        >
+                          <span
+                            className={`mt-0.5 w-3.5 h-3.5 rounded flex-shrink-0 border flex items-center justify-center ${
+                              checked
+                                ? "border-[#B8902A] bg-[#B8902A] text-[#193A2A]"
+                                : "border-[#193A2A]/30"
+                            }`}
+                          >
+                            {checked && <Check className="w-2.5 h-2.5" />}
+                          </span>
+                          <span>{opt}</span>
+                        </motion.button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Q2 */}
+                <div className="space-y-3">
+                  <label className="text-xs font-mono uppercase tracking-wider text-[#193A2A] font-medium block">
+                    2. What happens around refunds &amp; disputes?
+                  </label>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {REFUND_DISPUTE_OPTIONS.map((opt) => {
+                      const checked = refundPain.includes(opt);
+                      return (
+                        <motion.button
+                          key={opt}
+                          type="button"
+                          whileTap={{ scale: 0.99 }}
+                          onClick={() =>
+                            toggleItem(opt, refundPain, setRefundPain)
+                          }
+                          className={`text-left px-4 py-3 rounded-xl border text-xs font-sans transition-all flex items-start gap-2.5 cursor-pointer ${
+                            checked
+                              ? "bg-[#193A2A] text-[#FAF8F2] border-[#193A2A]"
+                              : "bg-[#FAF8F2] text-[#193A2A]/80 border-[#DDD7CA] hover:border-[#193A2A]/40"
+                          }`}
+                        >
+                          <span
+                            className={`mt-0.5 w-3.5 h-3.5 rounded flex-shrink-0 border flex items-center justify-center ${
+                              checked
+                                ? "border-[#B8902A] bg-[#B8902A] text-[#193A2A]"
+                                : "border-[#193A2A]/30"
+                            }`}
+                          >
+                            {checked && <Check className="w-2.5 h-2.5" />}
+                          </span>
+                          <span>{opt}</span>
+                        </motion.button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Q3 */}
+                <div className="space-y-3">
+                  <label className="text-xs font-mono uppercase tracking-wider text-[#193A2A] font-medium block">
+                    3. Where else do you lose momentum?
+                  </label>
+                  <div className="flex flex-wrap gap-2.5">
+                    {MOMENTUM_OPTIONS.map((opt) => {
+                      const checked = momentumLoss.includes(opt);
+                      return (
+                        <motion.button
+                          key={opt}
+                          type="button"
+                          whileTap={{ scale: 0.98 }}
+                          onClick={() =>
+                            toggleItem(opt, momentumLoss, setMomentumLoss)
+                          }
+                          className={`px-4 py-2 rounded-full border text-xs font-sans transition-all cursor-pointer ${
+                            checked
+                              ? "bg-[#193A2A] text-[#FAF8F2] border-[#193A2A]"
+                              : "bg-[#FAF8F2] text-[#193A2A]/80 border-[#DDD7CA] hover:border-[#193A2A]/40"
+                          }`}
+                        >
+                          {opt}
+                        </motion.button>
+                      );
+                    })}
+                  </div>
+                  <input
+                    type="text"
+                    value={momentumOther}
+                    onChange={(e) => setMomentumOther(e.target.value)}
+                    placeholder="Optional note (e.g. packaging, repeat reminders, COD verification...)"
+                    className="w-full px-4 py-3 rounded-xl bg-[#FAF8F2] border border-[#DDD7CA] text-sm text-[#193A2A] focus:outline-none focus:border-[#193A2A]"
+                  />
+                </div>
+
+                {/* Q4 Optional */}
+                <div className="space-y-2">
+                  <label className="text-[11px] font-mono uppercase tracking-wider text-[#193A2A]/75 block">
+                    Optional: Brand Name or WhatsApp (if you’d like us to follow up)
+                  </label>
+                  <input
+                    type="text"
+                    value={surveyContact}
+                    onChange={(e) => setSurveyContact(e.target.value)}
+                    placeholder="@yourbrand or +91 98XXX XXXXX"
+                    className="w-full px-4 py-3 rounded-xl bg-[#FAF8F2] border border-[#DDD7CA] text-sm text-[#193A2A] focus:outline-none focus:border-[#193A2A]"
+                  />
+                </div>
+
+                <div className="pt-2">
+                  <motion.button
+                    type="submit"
+                    whileHover={{ y: -1 }}
+                    whileTap={{ scale: 0.98 }}
+                    className="px-7 py-3.5 rounded-full bg-[#193A2A] text-[#FAF8F2] font-mono text-[11px] tracking-[0.16em] uppercase hover:bg-[#122a1e] transition-all ring-1 ring-[#B8902A]/40 inline-flex items-center gap-2 cursor-pointer"
+                  >
+                    <span>Submit Brand Reality</span>
+                    <ArrowRight className="w-3.5 h-3.5 text-[#B8902A]" />
+                  </motion.button>
+                </div>
+              </form>
+            ) : (
+              <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="p-8 sm:p-10 rounded-3xl bg-[#F5F1E8] border border-[#DDD7CA] space-y-4"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="w-7 h-7 rounded-full bg-[#193A2A] text-[#FAF8F2] flex items-center justify-center">
+                    <Check className="w-3.5 h-3.5 text-[#B8902A]" />
+                  </div>
+                  <h3 className="text-xl font-light serif-font text-[#193A2A]">
+                    Thank you for sharing your reality.
+                  </h3>
+                </div>
+                <p className="text-sm text-[#193A2A]/75 font-sans leading-relaxed">
+                  Your responses have been saved. Every founder note directly
+                  shapes how DIVYNCI handles verification, refunds, and repeat
+                  trust.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setSurveySubmitted(false)}
+                  className="text-xs font-mono text-[#193A2A]/60 hover:text-[#193A2A] underline underline-offset-4 cursor-pointer"
+                >
+                  Submit another response
+                </button>
+              </motion.div>
+            )}
+          </div>
+        </motion.section>
+
+        {/* ── 6. TWO-QUESTION FAQ ── */}
+        <motion.section
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: "some" }}
+          transition={{ duration: 0.8, ease: EASE_CALM }}
+          className="py-20 sm:py-24 px-6 sm:px-10 border-t border-[#DDD7CA]"
+        >
           <div className="max-w-3xl mx-auto space-y-10">
             <span className="text-[11px] font-mono tracking-[0.24em] text-[#B8902A] uppercase block">
               Questions
@@ -542,8 +921,8 @@ export default function PreBookingPage() {
                   What does the ₹199 pre-booking reserve?
                 </h3>
                 <p className="text-sm text-[#193A2A]/75 font-sans leading-relaxed">
-                  It reserves your brand’s place in the early onboarding queue
-                  and goes toward your onboarding fee once early access opens.
+                  It reserves your spot in the early onboarding queue and goes
+                  toward your onboarding fee once early access opens.
                 </p>
               </div>
 
@@ -559,11 +938,11 @@ export default function PreBookingPage() {
               </div>
             </div>
           </div>
-        </section>
+        </motion.section>
       </main>
 
       {/* ── CLEAN FOOTER ── */}
-      <footer className="bg-[#F5F1E8] border-t border-[#DDD7CA] py-14 px-6 sm:px-10 text-xs font-mono text-[#193A2A]/70">
+      <footer className="bg-[#FAF8F2] border-t border-[#DDD7CA] py-14 px-6 sm:px-10 text-xs font-mono text-[#193A2A]/70 relative z-10">
         <div className="max-w-5xl mx-auto space-y-8">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
             <div className="flex items-center gap-3">
