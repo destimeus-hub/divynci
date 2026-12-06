@@ -127,6 +127,25 @@ export default function PreBookingPage() {
     e.preventDefault();
     const code = "DVN-" + Math.floor(1000 + Math.random() * 9000);
     setRefCode(code);
+
+    const record = {
+      refCode: code,
+      ...formData,
+      submittedAt: new Date().toISOString(),
+    };
+
+    try {
+      const existing = JSON.parse(
+        localStorage.getItem("divynci_prebookings") || "[]"
+      );
+      localStorage.setItem(
+        "divynci_prebookings",
+        JSON.stringify([record, ...existing])
+      );
+    } catch {
+      // ignore storage errors
+    }
+
     setSubmitted(true);
   };
 
