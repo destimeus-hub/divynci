@@ -72,29 +72,55 @@ export default function AdminDashboardPage() {
   const [auditVisible, setAuditVisible] = useState(true);
 
   const loadData = async () => {
+    let remotePb: PrebookingRecord[] = [];
+    let remoteSv: SurveyRecord[] = [];
+    let remoteAudit: boolean | null = null;
+
     try {
       const res = await fetch("/api/submissions", { cache: "no-store" });
       if (res.ok) {
         const data = await res.json();
-        setPrebookings(Array.isArray(data.prebookings) ? data.prebookings : []);
-        setSurveys(Array.isArray(data.surveys) ? data.surveys : []);
+        remotePb = Array.isArray(data.prebookings) ? data.prebookings : [];
+        remoteSv = Array.isArray(data.surveys) ? data.surveys : [];
         if (data.settings && typeof data.settings.auditVisible === "boolean") {
-          setAuditVisible(data.settings.auditVisible);
+          remoteAudit = data.settings.auditVisible;
         }
-        return;
       }
     } catch {
-      // fallback to localStorage
+      // ignore network errors
     }
 
     try {
-      const pb = JSON.parse(localStorage.getItem("divynci_prebookings") || "[]");
-      const sv = JSON.parse(localStorage.getItem("divynci_brand_survey_submissions") || "[]");
-      setPrebookings(Array.isArray(pb) ? pb : []);
-      setSurveys(Array.isArray(sv) ? sv.slice().reverse() : []);
+      const localPb: PrebookingRecord[] = JSON.parse(
+        localStorage.getItem("divynci_prebookings") || "[]"
+      );
+      const localSv: SurveyRecord[] = JSON.parse(
+        localStorage.getItem("divynci_brand_survey_submissions") || "[]"
+      );
+
+      // Merge remote + local (deduplicated by refCode / id)
+      const pbMap = new Map<string, PrebookingRecord>();
+      [...remotePb, ...(Array.isArray(localPb) ? localPb : [])].forEach((item) => {
+        if (item?.refCode) pbMap.set(item.refCode, item);
+      });
+      setPrebookings(Array.from(pbMap.values()));
+
+      const svMap = new Map<string, SurveyRecord>();
+      [...remoteSv, ...(Array.isArray(localSv) ? localSv : [])].forEach((item) => {
+        if (item?.id) svMap.set(item.id, item);
+      });
+      setSurveys(Array.from(svMap.values()));
+
+      const localAudit = localStorage.getItem("divynci_audit_visible");
+      if (localAudit !== null) {
+        setAuditVisible(localAudit === "true");
+      } else if (remoteAudit !== null) {
+        setAuditVisible(remoteAudit);
+      }
     } catch {
-      setPrebookings([]);
-      setSurveys([]);
+      setPrebookings(remotePb);
+      setSurveys(remoteSv);
+      if (remoteAudit !== null) setAuditVisible(remoteAudit);
     }
   };
 
