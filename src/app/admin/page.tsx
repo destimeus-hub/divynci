@@ -69,6 +69,7 @@ export default function AdminDashboardPage() {
   const [prebookings, setPrebookings] = useState<PrebookingRecord[]>([]);
   const [surveys, setSurveys] = useState<SurveyRecord[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
+  const [auditVisible, setAuditVisible] = useState(true);
 
   const loadData = async () => {
     try {
@@ -77,6 +78,9 @@ export default function AdminDashboardPage() {
         const data = await res.json();
         setPrebookings(Array.isArray(data.prebookings) ? data.prebookings : []);
         setSurveys(Array.isArray(data.surveys) ? data.surveys : []);
+        if (data.settings && typeof data.settings.auditVisible === "boolean") {
+          setAuditVisible(data.settings.auditVisible);
+        }
         return;
       }
     } catch {
@@ -191,6 +195,21 @@ export default function AdminDashboardPage() {
     ]);
     const dateStr = new Date().toISOString().slice(0, 10);
     downloadExcelCSV(`divynci-feedback-${dateStr}.csv`, headers, rows);
+  };
+
+  const toggleAuditVisibility = async () => {
+    const next = !auditVisible;
+    setAuditVisible(next);
+    try {
+      localStorage.setItem("divynci_audit_visible", String(next));
+      await fetch("/api/submissions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ type: "settings", record: { auditVisible: next } }),
+      });
+    } catch {
+      // ignore network errors
+    }
   };
 
   const clearAllData = () => {
@@ -353,6 +372,17 @@ export default function AdminDashboardPage() {
               >
                 <Download className="w-3 h-3" />
                 <span>Export Excel (.csv)</span>
+              </button>
+              <button
+                type="button"
+                onClick={toggleAuditVisibility}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full font-mono text-[10px] font-bold uppercase tracking-wider transition-all cursor-pointer ${
+                  auditVisible
+                    ? "bg-[#FAF8F2] text-[#193A2A]"
+                    : "bg-red-900/60 text-red-100 border border-red-400/40"
+                }`}
+              >
+                <span>Audit: {auditVisible ? "Open" : "Closed"}</span>
               </button>
               <button
                 type="button"

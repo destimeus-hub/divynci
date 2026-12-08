@@ -27,7 +27,7 @@ async function readGitHubFile(path: string, token?: string) {
 
 async function writeGitHubFile(
   path: string,
-  newData: unknown[],
+  newData: unknown,
   sha: string | null,
   message: string,
   token: string
@@ -61,16 +61,25 @@ async function writeGitHubFile(
 export async function GET() {
   const token = process.env.GITHUB_TOKEN;
   try {
-    const [pb, sv] = await Promise.all([
+    const [pb, sv, st] = await Promise.all([
       readGitHubFile("data/prebookings.json", token),
       readGitHubFile("data/surveys.json", token),
+      readGitHubFile("data/settings.json", token),
     ]);
     return NextResponse.json({
       prebookings: Array.isArray(pb.data) ? pb.data : [],
       surveys: Array.isArray(sv.data) ? sv.data : [],
+      settings:
+        st.data && typeof st.data === "object" && !Array.isArray(st.data)
+          ? st.data
+          : { auditVisible: true },
     });
   } catch {
-    return NextResponse.json({ prebookings: [], surveys: [] });
+    return NextResponse.json({
+      prebookings: [],
+      surveys: [],
+      settings: { auditVisible: true },
+    });
   }
 }
 
@@ -85,6 +94,19 @@ export async function POST(req: NextRequest) {
 
   try {
     const { type, record } = await req.json();
+
+    if (type === "settings") {
+      const { sha } = await readGitHubFile("data/settings.json", token);
+      const ok = await writeGitHubFile(
+        "data/settings.json",
+        record,
+        sha,
+        `settings: update auditVisible=${record?.auditVisible}`,
+        token
+      );
+      return NextResponse.json({ savedToGit: ok });
+    }
+
     const path =
       type === "prebooking" ? "data/prebookings.json" : "data/surveys.json";
 

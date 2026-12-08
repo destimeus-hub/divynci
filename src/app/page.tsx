@@ -119,6 +119,21 @@ export default function PreBookingPage() {
   const [surveyContact, setSurveyContact] = useState("");
   const [surveySubmitted, setSurveySubmitted] = useState(false);
   const [surveyModalOpen, setSurveyModalOpen] = useState(false);
+  const [auditVisible, setAuditVisible] = useState(true);
+
+  useEffect(() => {
+    fetch("/api/submissions", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d) => {
+        if (d?.settings && typeof d.settings.auditVisible === "boolean") {
+          setAuditVisible(d.settings.auditVisible);
+        }
+      })
+      .catch(() => {
+        const saved = localStorage.getItem("divynci_audit_visible");
+        if (saved === "false") setAuditVisible(false);
+      });
+  }, []);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -146,118 +161,44 @@ export default function PreBookingPage() {
     setPaymentError("");
     setPaymentLoading(true);
 
+    // Temporary bypass of Razorpay for live testing (re-enable when ready)
+    const code = "DVN-" + Math.floor(1000 + Math.random() * 9000);
+    setRefCode(code);
+    setPaymentId("TEST_BYPASS");
+
+    const record = {
+      refCode: code,
+      razorpayPaymentId: "TEST_BYPASS",
+      ...formData,
+      submittedAt: new Date().toISOString(),
+    };
+
     try {
-      const loaded = await loadRazorpayScript();
-      if (!loaded) {
-        setPaymentError("Unable to load Razorpay checkout. Please try again.");
-        setPaymentLoading(false);
-        return;
-      }
-
-      const orderRes = await fetch("/api/razorpay/order", { method: "POST" });
-      const orderData = await orderRes.json();
-
-      if (!orderRes.ok || !orderData.orderId) {
-        setPaymentError(orderData.error || "Could not initiate ₹199 payment.");
-        setPaymentLoading(false);
-        return;
-      }
-
-      const RazorpayConstructor = (window as unknown as Record<string, new (opts: Record<string, unknown>) => { open: () => void; on: (ev: string, cb: () => void) => void }>).Razorpay;
-
-      const rzp = new RazorpayConstructor({
-        key: orderData.keyId,
-        amount: orderData.amount,
-        currency: orderData.currency,
-        name: "DIVYNCI",
-        description: "Founding Brand Pre-Booking (₹199)",
-        order_id: orderData.orderId,
-        prefill: {
-          name: formData.yourName,
-          contact: formData.whatsapp,
-        },
-        theme: {
-          color: "#193A2A",
-        },
-        handler: async (response: {
-          razorpay_order_id: string;
-          razorpay_payment_id: string;
-          razorpay_signature: string;
-        }) => {
-          try {
-            const verifyRes = await fetch("/api/razorpay/verify", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(response),
-            });
-            const verifyData = await verifyRes.json();
-
-            if (!verifyRes.ok || !verifyData.verified) {
-              setPaymentError("Payment verification failed. Form not submitted.");
-              setPaymentLoading(false);
-              return;
-            }
-
-            const code = "DVN-" + Math.floor(1000 + Math.random() * 9000);
-            setRefCode(code);
-            setPaymentId(response.razorpay_payment_id);
-
-            const record = {
-              refCode: code,
-              razorpayPaymentId: response.razorpay_payment_id,
-              ...formData,
-              submittedAt: new Date().toISOString(),
-            };
-
-            try {
-              await fetch("/api/submissions", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ type: "prebooking", record }),
-              });
-            } catch {
-              // ignore network errors
-            }
-
-            try {
-              const existing = JSON.parse(
-                localStorage.getItem("divynci_prebookings") || "[]"
-              );
-              localStorage.setItem(
-                "divynci_prebookings",
-                JSON.stringify([record, ...existing])
-              );
-            } catch {
-              // ignore storage errors
-            }
-
-            setPaymentLoading(false);
-            setSubmitted(true);
-            setSurveyContact(`${formData.brandName} (${formData.whatsapp})`);
-            setSurveyModalOpen(true);
-          } catch {
-            setPaymentError("Verification error. Form not submitted.");
-            setPaymentLoading(false);
-          }
-        },
-        modal: {
-          ondismiss: () => {
-            setPaymentError("Payment was cancelled. Please complete ₹199 payment to submit.");
-            setPaymentLoading(false);
-          },
-        },
+      await fetch("/api/submissions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ type: "prebooking", record }),
       });
-
-      rzp.on("payment.failed", () => {
-        setPaymentError("Payment failed. Please try again to submit your pre-booking.");
-        setPaymentLoading(false);
-      });
-
-      rzp.open();
     } catch {
-      setPaymentError("Something went wrong starting payment.");
-      setPaymentLoading(false);
+      // ignore network errors
     }
+
+    try {
+      const existing = JSON.parse(
+        localStorage.getItem("divynci_prebookings") || "[]"
+      );
+      localStorage.setItem(
+        "divynci_prebookings",
+        JSON.stringify([record, ...existing])
+      );
+    } catch {
+      // ignore storage errors
+    }
+
+    setPaymentLoading(false);
+    setSubmitted(true);
+    setSurveyContact(`${formData.brandName} (${formData.whatsapp})`);
+    setSurveyModalOpen(true);
   };
 
   const toggleItem = (
@@ -359,12 +300,14 @@ export default function PreBookingPage() {
             >
               Pre-Book
             </a>
-            <Link
-              href="/audit"
-              className="hover:text-[#B8902A] transition-colors uppercase"
-            >
-              Audit
-            </Link>
+            {auditVisible && (
+              <Link
+                href="/audit"
+                className="hover:text-[#B8902A] transition-colors uppercase"
+              >
+                Audit
+              </Link>
+            )}
             <motion.a
               href="#pre-book"
               onClick={() => setFormOpen(true)}
@@ -1143,12 +1086,14 @@ export default function PreBookingPage() {
               >
                 hello@divynci.com
               </a>
-              <Link
-                href="/audit"
-                className="hover:text-[#B8902A] transition-colors uppercase"
-              >
-                Audit
-              </Link>
+              {auditVisible && (
+                <Link
+                  href="/audit"
+                  className="hover:text-[#B8902A] transition-colors uppercase"
+                >
+                  Audit
+                </Link>
+              )}
             </div>
           </div>
 
